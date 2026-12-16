@@ -26,7 +26,7 @@ ruby -ryaml - <<'RUBY'
 $VERBOSE = nil
 
 skip_dirs = %w[.git .bundle vendor]
-skip_pattern = %r{\A(?:#{skip_dirs.map { |d| Regexp.escape(d) }.join("|")})/}
+skip_pattern = %r{(?:\A|/)(?:#{skip_dirs.map { |d| Regexp.escape(d) }.join("|")})/}
 
 errors = 0
 

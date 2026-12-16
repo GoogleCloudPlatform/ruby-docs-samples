@@ -21,7 +21,7 @@
 
 set -euo pipefail
 
-read -r -a tests <<< "${CREDENTIAL_FREE_TESTS:-}"
+IFS=$' \t\n' read -r -d '' -a tests < <(printf '%s\0' "${CREDENTIAL_FREE_TESTS:-}") || true
 if [ "${#tests[@]}" -eq 0 ]; then
   echo "::error::CREDENTIAL_FREE_TESTS is empty."
   exit 1
@@ -51,7 +51,6 @@ find_sample_dir() {
   return 1
 }
 
-declare -A installed_bundles=()
 ran=0
 failed=0
 
@@ -74,24 +73,25 @@ for test_file in "${tests[@]}"; do
 
   echo "::group::${test_file}"
 
-  if [ -z "${installed_bundles[$sample_dir]+x}" ]; then
+  if [ ! -f "${bundle_dir}/.install_ok" ] && [ ! -f "${bundle_dir}/.install_failed" ]; then
     mkdir -p "$bundle_dir"
     # Resolve from a temporary copy of Gemfile without Gemfile.lock so stale
     # lockfiles (for example, older Bundler pins or missing default gems such as
-    # base64) neither fail the install nor dirty the checkout.
+    # base64) neither fail the install nor dirty the checkout. Assumes standalone
+    # Gemfiles with no relative gemspec, path:, or eval_gemfile directives.
     cp "${sample_dir}/Gemfile" "${bundle_dir}/Gemfile"
     if ! BUNDLE_GEMFILE="${bundle_dir}/Gemfile" \
          BUNDLE_PATH="${bundle_dir}/vendor" \
          BUNDLE_IGNORE_CONFIG=1 \
          bundle install --quiet; then
       echo "::error::bundle install failed for ${sample_dir}."
-      installed_bundles[$sample_dir]="failed"
+      touch "${bundle_dir}/.install_failed"
       failed=1
       echo "::endgroup::"
       continue
     fi
-    installed_bundles[$sample_dir]="ok"
-  elif [ "${installed_bundles[$sample_dir]}" != "ok" ]; then
+    touch "${bundle_dir}/.install_ok"
+  elif [ -f "${bundle_dir}/.install_failed" ]; then
     echo "::error::Skipping ${test_file} because bundle install failed for ${sample_dir}."
     failed=1
     echo "::endgroup::"
@@ -124,6 +124,8 @@ for test_file in "${tests[@]}"; do
     *)
       echo "::error::Unsupported test file suffix: ${test_file}"
       failed=1
+      echo "::endgroup::"
+      continue
       ;;
   esac
 
