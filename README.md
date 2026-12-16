@@ -1,45 +1,71 @@
-## Ruby docs samples
+# Ruby docs samples
 
-Ruby 2.4: [![Kokoro](https://storage.googleapis.com/cloud-devrel-public/ruby-docs-samples/badges/ruby2.4.svg)](https://storage.googleapis.com/cloud-devrel-public/ruby-docs-samples/badges/ruby2.4.html)
-Ruby 2.5: [![Kokoro](https://storage.googleapis.com/cloud-devrel-public/ruby-docs-samples/badges/ruby2.5.svg)](https://storage.googleapis.com/cloud-devrel-public/ruby-docs-samples/badges/ruby2.5.html)
+[![CI Ruby](https://github.com/GoogleCloudPlatform/ruby-docs-samples/actions/workflows/ci-ruby.yml/badge.svg)](https://github.com/GoogleCloudPlatform/ruby-docs-samples/actions/workflows/ci-ruby.yml)
 
-This repository holds samples used in the ruby documentation on
-cloud.google.com.
+This repository holds Ruby samples for Google Cloud documentation on
+[cloud.google.com](https://cloud.google.com). It focuses on runtime
+environments (App Engine, Cloud Functions, and Cloud Run) and multi-product
+tutorials.
 
-See our other [Google Cloud Platform github
-repos](https://github.com/GoogleCloudPlatform) for sample applications and
-scaffolding for other frameworks and use cases.
+Other Google Cloud Ruby samples live in the client library repositories:
 
-## Google Cloud Samples
+* [google-cloud-ruby](https://github.com/googleapis/google-cloud-ruby) holds
+  samples for individual API client libraries inside each gem's `samples` or
+  `snippets` directory.
+* [google-auth-library-ruby](https://github.com/googleapis/google-auth-library-ruby/tree/main/samples)
+  holds authentication samples.
 
-To browse ready to use code samples check [Google Cloud Samples](https://cloud.google.com/docs/samples?l=ruby).
+Browse samples across repositories at
+[Google Cloud Samples](https://cloud.google.com/docs/samples?l=ruby).
 
+## Run a sample locally
 
-## Run Locally
-1. Clone this repo.
-   ```
+1. Clone the repository:
+
+   ```bash
    git clone https://github.com/GoogleCloudPlatform/ruby-docs-samples.git
+   cd ruby-docs-samples
    ```
 
-1. Change directories to the sample that you want to test. Example:
-   ```
-   cd ruby-docs-samples/storage
-   ```
+2. Open a sample directory and check its `README.md` for prerequisites and
+   environment variables. For example, the Cloud CDN sample runs without Google
+   Cloud credentials:
 
-1. Run the tests from the command line.
-   ```
+   ```bash
+   cd cdn
    bundle install
    bundle exec rspec
    ```
 
-## Contributing changes
+   Most samples use RSpec (`bundle exec rspec`). Some use Minitest (such as
+   `bundle exec rake test` in `functions/`) or a `bin/run_tests` script.
 
-Contributions to this sample repository are always welcome and highly encouraged.
+## Lint
 
-See [CONTRIBUTING](CONTRIBUTING.md) for more information on how to get started.
+From the repository root, install the shared development dependencies and run
+RuboCop:
 
-Please note that this project is released with a Contributor Code of Conduct. By participating in this project you agree to abide by its terms. See [Code of Conduct](CODE_OF_CONDUCT.md) for more information.
+```bash
+bundle install
+bundle exec rubocop
+```
 
-## Licensing
+## Continuous integration
 
-* See [LICENSE](LICENSE)
+Pull requests targeting `main` and pushes to `main` run the
+[CI Ruby](.github/workflows/ci-ruby.yml) GitHub Actions workflow on Ruby 3.3
+and Ruby 4.0. The workflow runs RuboCop across the repository, checks Ruby and
+YAML syntax, and executes the allowlisted unit tests that run without Google
+Cloud credentials.
+
+Existing Kokoro presubmit checks remain active for samples that require live
+Google Cloud projects.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Contributors must follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
