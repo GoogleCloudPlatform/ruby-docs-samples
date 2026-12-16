@@ -12,22 +12,38 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# [START eventarc_pubsub_dockerfile]
+# Install production gems in a builder stage so compilers stay out of the runtime image.
+FROM ruby:3.4-slim-trixie AS builder
 
-# Use the official lightweight Ruby image.
-# https://hub.docker.com/_/ruby
-FROM ruby:3.2-slim
+ENV BUNDLE_PATH=/usr/local/bundle \
+    BUNDLE_DEPLOYMENT=true \
+    BUNDLE_WITHOUT="test"
 
-# Install production dependencies.
-WORKDIR /usr/src/app
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends build-essential libssl-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
 COPY Gemfile Gemfile.lock ./
-ENV BUNDLE_FROZEN=true
-RUN gem install bundler && bundle install --without test
+RUN bundle install && \
+    rm -rf /usr/local/bundle/ruby/*/cache && \
+    chmod -R a+rX /usr/local/bundle
 
-# Copy local code to the container image.
-COPY . ./
+# Copy installed gems and application source into a minimal non-root runtime image.
+FROM ruby:3.4-slim-trixie AS runtime
 
-# Run the web service on container startup.
-CMD ["ruby", "./app.rb"]
+ENV APP_ENV=production \
+    BUNDLE_PATH=/usr/local/bundle \
+    BUNDLE_DEPLOYMENT=true \
+    BUNDLE_WITHOUT="test"
 
-# [END eventarc_pubsub_dockerfile]
+RUN groupadd --gid 65532 nonroot && \
+    useradd --uid 65532 --gid 65532 --create-home --shell /usr/sbin/nologin nonroot
+
+WORKDIR /app
+COPY --from=builder /usr/local/bundle /usr/local/bundle
+COPY . .
+
+USER 65532:65532
+
+CMD ["bundle", "exec", "ruby", "app.rb"]

@@ -12,7 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-require_relative "../app.rb"
+ENV["APP_ENV"] = "test"
+
+require_relative "../app"
 require "rspec"
 require "rack/test"
 
@@ -23,36 +25,107 @@ describe "run_events_pubsub_handler" do
     Sinatra::Application
   end
 
-  it "Service can accept POST with empty message" do
-    message_hash = { message: { data: "" } }
-    message_json = JSON.generate message_hash
-    post "/", message_json, {
-      'ce-id' => '1234'
-    }
+  it "accepts POST with empty message" do
+    message_json = JSON.generate({ message: { data: "" } })
+    post "/", message_json, { "ce-id" => "1234" }
+
     expect(last_response.status).to eq 200
-    expect(last_response.body).to eq 'Hello World! ID: 1234'
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Hello World! ID: 1234"
   end
-  
-  it "Service can accept POST with message" do
-    message = "Daniel"
-    message_enc = Base64.encode64 message
-    message_hash = { message: { data: message_enc } }
-    message_json = JSON.generate message_hash
-    post "/", message_json, {
-      'ce-id' => '5678'
-    }
+
+  it "accepts POST with message" do
+    message_enc = Base64.encode64 "Daniel"
+    message_json = JSON.generate({ message: { data: message_enc } })
+    post "/", message_json, { "ce-id" => "5678" }
+
     expect(last_response.status).to eq 200
-    expect(last_response.body).to eq 'Hello Daniel! ID: 5678'
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Hello Daniel! ID: 5678"
   end
-  
-  it "Service can accept POST without a ce-id for some reason" do
-    message = "Daniel"
-    message_enc = Base64.encode64 message
-    message_hash = { message: { data: message_enc } }
-    message_json = JSON.generate message_hash
-    post "/", message_json, {
-    }
+
+  it "accepts POST with HTTP_CE_ID header" do
+    message_enc = Base64.encode64 "Daniel"
+    message_json = JSON.generate({ message: { data: message_enc } })
+    post "/", message_json, { "HTTP_CE_ID" => "9012" }
+
     expect(last_response.status).to eq 200
-    expect(last_response.body).to eq 'Hello Daniel! ID: '
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Hello Daniel! ID: 9012"
+  end
+
+  it "accepts POST without a ce-id header" do
+    message_enc = Base64.encode64 "Daniel"
+    message_json = JSON.generate({ message: { data: message_enc } })
+    post "/", message_json, {}
+
+    expect(last_response.status).to eq 200
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Hello Daniel! ID: "
+  end
+
+  it "treats non-string ce-id header as empty" do
+    message_enc = Base64.encode64 "Daniel"
+    message_json = JSON.generate({ message: { data: message_enc } })
+    post "/", message_json, { "ce-id" => 1234 }
+
+    expect(last_response.status).to eq 200
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Hello Daniel! ID: "
+  end
+
+  it "returns HTML payloads as text/plain" do
+    payload = "<script>alert(1)</script>"
+    message_enc = Base64.encode64 payload
+    message_json = JSON.generate({ message: { data: message_enc } })
+    post "/", message_json, { "ce-id" => "xss-1" }
+
+    expect(last_response.status).to eq 200
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Hello #{payload}! ID: xss-1"
+  end
+
+  it "returns 400 text/plain for malformed JSON" do
+    post "/", "{not-json", {}
+
+    expect(last_response.status).to eq 400
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to eq "Invalid JSON payload"
+  end
+
+  it "returns 400 text/plain for non-object JSON payload" do
+    post "/", JSON.generate(["not", "an", "object"]), {}
+
+    expect(last_response.status).to eq 400
+    expect(last_response.content_type).to start_with "text/plain"
+    expect(last_response.body).to include "expected JSON object"
+  end
+
+  it "returns 400 text/plain when message is missing or not an object" do
+    [
+      {},
+      { message: nil },
+      { message: "not-an-object" }
+    ].each do |payload|
+      post "/", JSON.generate(payload), {}
+
+      expect(last_response.status).to eq 400
+      expect(last_response.content_type).to start_with "text/plain"
+      expect(last_response.body).to include "missing message object"
+    end
+  end
+
+  it "returns 400 text/plain when message data is missing or not a string" do
+    [
+      { message: {} },
+      { message: { data: nil } },
+      { message: { data: 123 } }
+    ].each do |payload|
+      post "/", JSON.generate(payload), {}
+
+      expect(last_response.status).to eq 400
+      expect(last_response.content_type).to start_with "text/plain"
+      expect(last_response.body).to include "missing message data string"
+    end
   end
 end
