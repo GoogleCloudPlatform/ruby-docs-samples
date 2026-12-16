@@ -15,27 +15,9 @@
 require_relative "../app"
 require "rspec"
 require "rack/test"
-require "google/cloud/tasks"
-require "cgi"
 
 describe "CloudTasks", type: :feature do
   include Rack::Test::Methods
-
-  before :all do
-    GOOGLE_CLOUD_PROJECT = ENV["GOOGLE_CLOUD_PROJECT"]
-    location_id          = ENV["LOCATION_ID"] || "us-east1"
-    QUEUE_ID             = "my-appengine-queue".freeze
-
-    client = Google::Cloud::Tasks.cloud_tasks
-    parent = client.queue_path project: GOOGLE_CLOUD_PROJECT, location: location_id, queue: QUEUE_ID
-
-    begin
-      client.get_queue name: parent
-    rescue StandardError
-      location_id = "us-east4"
-    end
-    LOCATION_ID = location_id.freeze
-  end
 
   def app
     Sinatra::Application
@@ -46,19 +28,71 @@ describe "CloudTasks", type: :feature do
     expect(last_response.body).to include("Hello World!")
   end
 
-  it "posts to /log_payload" do
-    post "/log_payload", "Hello"
-    expect(last_response.body).to include("Printed task payload")
+  describe "POST /log_payload" do
+    let(:queue_header) { { "HTTP_X_APPENGINE_QUEUENAME" => "my-appengine-queue" } }
+
+    it "accepts requests from Cloud Tasks without echoing the payload" do
+      post "/log_payload", "<script>test</script>", queue_header
+      expect(last_response.status).to eq(200)
+      expect(last_response.content_type).to start_with("text/plain")
+      expect(last_response.body).to eq("Printed task payload")
+      expect(last_response.body).not_to include("<script>")
+    end
+
+    it "rejects requests without X-AppEngine-QueueName" do
+      post "/log_payload", "Hello"
+      expect(last_response.status).to eq(403)
+      expect(last_response.content_type).to start_with("text/plain")
+      expect(last_response.body).to eq("Forbidden")
+    end
+
+    it "rejects requests with an empty X-AppEngine-QueueName" do
+      post "/log_payload", "Hello", { "HTTP_X_APPENGINE_QUEUENAME" => "" }
+      expect(last_response.status).to eq(403)
+      expect(last_response.content_type).to start_with("text/plain")
+      expect(last_response.body).to eq("Forbidden")
+    end
+
+    it "rejects requests with a whitespace-only X-AppEngine-QueueName" do
+      post "/log_payload", "Hello", { "HTTP_X_APPENGINE_QUEUENAME" => "   \t  " }
+      expect(last_response.status).to eq(403)
+      expect(last_response.content_type).to start_with("text/plain")
+      expect(last_response.body).to eq("Forbidden")
+    end
+
+    it "replaces carriage returns and newlines before logging" do
+      expect {
+        post "/log_payload", "line1\r\nline2\nline3\rline4", queue_header
+      }.to output("Received task with payload: line1  line2 line3 line4\n").to_stdout
+      expect(last_response.status).to eq(200)
+    end
   end
 
-  it "can create a task" do
-    current_directory = __dir__
-    snippet_filepath  = File.join current_directory, "..", "create_task.rb"
-    payload = "Hello"
+  context "creating a task", :integration do
+    before :all do
+      require "google/cloud/tasks"
+      @project_id = ENV["GOOGLE_CLOUD_PROJECT"]
+      location_id = ENV["LOCATION_ID"] || "us-east1"
+      @queue_id   = "my-appengine-queue"
 
-    output = `ruby #{snippet_filepath} #{GOOGLE_CLOUD_PROJECT} #{LOCATION_ID} \
-              #{QUEUE_ID} #{payload}`
+      client = Google::Cloud::Tasks.cloud_tasks
+      parent = client.queue_path project: @project_id, location: location_id, queue: @queue_id
 
-    expect(output).to include "Created task"
+      begin
+        client.get_queue name: parent
+      rescue StandardError
+        location_id = "us-east4"
+      end
+      @location_id = location_id
+    end
+
+    it "can create a task" do
+      snippet_filepath = File.join __dir__, "..", "create_task.rb"
+      payload = "Hello"
+
+      output = `ruby #{snippet_filepath} #{@project_id} #{@location_id} #{@queue_id} #{payload}`
+
+      expect(output).to include("Created task")
+    end
   end
 end
