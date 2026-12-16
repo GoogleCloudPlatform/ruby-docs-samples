@@ -50,7 +50,7 @@ post "/" do
     halt 400, "Invalid Pub/Sub payload: missing message data string"
   end
 
-  data = Base64.decode64 encoded_data
+  data = Base64.decode64(encoded_data).force_encoding("UTF-8").scrub
   if data.empty?
     data = "World"
   end
@@ -62,6 +62,7 @@ post "/" do
   unless id.is_a? String
     id = ""
   end
+  id = id.dup.force_encoding("UTF-8").scrub
 
   result = "Hello #{data}! ID: #{id}"
   puts result
