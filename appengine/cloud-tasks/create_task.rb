@@ -73,13 +73,16 @@ if $PROGRAM_NAME == __FILE__
     )
   else
     puts <<~USAGE
-      Usage: ruby create_task.rb <GOOGLE_CLOUD_PROJECT> <LOCATION_ID> <QUEUE_ID> <payload> <seconds>
+      Usage: ruby create_task.rb <GOOGLE_CLOUD_PROJECT> <LOCATION_ID> <QUEUE_ID> [payload] [seconds]
 
-      Environment variables:
-        GOOGLE_CLOUD_PROJECT must be set to your Google Cloud project ID
-        QUEUE_ID must be set to your Google App Engine queue ID
-        LOCATION_ID must be set to your Google App Engine location
-        GOOGLE_APPLICATION_CREDENTIALS set to the path to your JSON credentials
+      Arguments:
+        GOOGLE_CLOUD_PROJECT  Your Google Cloud project ID
+        LOCATION_ID           Your App Engine location ID
+        QUEUE_ID              Your Cloud Tasks queue ID
+
+      Authentication:
+        Uses Application Default Credentials (ADC). Run
+        `gcloud auth application-default login` for local development.
 
     USAGE
   end
