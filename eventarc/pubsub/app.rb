@@ -17,6 +17,9 @@ require "sinatra"
 require "json"
 require "base64"
 
+# Flush logs immediately for Cloud Logging.
+$stdout.sync = true
+
 set :bind, "0.0.0.0"
 port = ENV["PORT"] || "8080"
 set :port, port
@@ -24,17 +27,42 @@ set :port, port
 
 # [START eventarc_pubsub_handler]
 post "/" do
-  request.body.rewind # in case someone already read it
+  content_type "text/plain"
+  request.body.rewind
 
-  body = JSON.parse request.body.read
-  data = Base64.decode64 body["message"]["data"]
+  begin
+    body = JSON.parse request.body.read
+  rescue JSON::ParserError
+    halt 400, "Invalid JSON payload"
+  end
+
+  unless body.is_a? Hash
+    halt 400, "Invalid Pub/Sub payload: expected JSON object"
+  end
+
+  message = body["message"]
+  unless message.is_a? Hash
+    halt 400, "Invalid Pub/Sub payload: missing message object"
+  end
+
+  encoded_data = message["data"]
+  unless encoded_data.is_a? String
+    halt 400, "Invalid Pub/Sub payload: missing message data string"
+  end
+
+  data = Base64.decode64(encoded_data).force_encoding("UTF-8").scrub
   if data.empty?
     data = "World"
   end
+
   id = request.env["HTTP_CE_ID"]
   if request.has_header? "ce-id"
     id = request.get_header "ce-id"
   end
+  unless id.is_a? String
+    id = ""
+  end
+  id = id.dup.force_encoding("UTF-8").scrub
 
   result = "Hello #{data}! ID: #{id}"
   puts result
