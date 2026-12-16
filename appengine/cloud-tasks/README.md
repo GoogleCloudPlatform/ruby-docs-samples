@@ -32,7 +32,7 @@ line.
 
     In Google Cloud, attach a service account with the Cloud Tasks Enqueuer
     role (`roles/cloudtasks.enqueuer`).
-1.  Install dependencies (requires Ruby 3.3 or later):
+1.  Install dependencies:
 
     ```bash
     bundle install
@@ -56,7 +56,7 @@ curl -X POST http://localhost:8080/log_payload \
 
 ## Creating a queue
 
-Create a Cloud Tasks queue in the same region as your App Engine application:
+Create a Cloud Tasks queue in the same region as the App Engine application:
 
 ```bash
 gcloud tasks queues create example-appengine-queue --location=us-central1
@@ -81,7 +81,7 @@ gcloud app browse
 
 ## Creating tasks
 
-Export your project, location, and queue identifiers:
+Export the example project, location, and queue identifiers:
 
 ```bash
 export GOOGLE_CLOUD_PROJECT=example-project-id

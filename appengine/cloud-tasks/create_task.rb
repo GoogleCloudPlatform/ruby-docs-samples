@@ -16,11 +16,11 @@ require "google/cloud/tasks"
 
 # Create an App Engine Task
 #
-# @param [String] project_id Your Google Cloud Project ID.
-# @param [String] location_id Your Google Cloud Project Location ID.
-# @param [String] queue_id Your Google Cloud App Engine Queue ID.
-# @param [String] payload The request body of your task.
-# @param [Integer] seconds The delay, in seconds, to process your task.
+# @param [String] project_id Google Cloud project ID (for example, "example-project-id").
+# @param [String] location_id App Engine location ID (for example, "us-central1").
+# @param [String] queue_id Cloud Tasks queue ID (for example, "example-appengine-queue").
+# @param [String] payload Request body for the task.
+# @param [Integer] seconds Delay, in seconds, before processing the task.
 def create_task project_id, location_id, queue_id, payload: nil, seconds: nil
   # Instantiates a client.
   client = Google::Cloud::Tasks.cloud_tasks
@@ -76,9 +76,9 @@ if $PROGRAM_NAME == __FILE__
       Usage: ruby create_task.rb <GOOGLE_CLOUD_PROJECT> <LOCATION_ID> <QUEUE_ID> [payload] [seconds]
 
       Arguments:
-        GOOGLE_CLOUD_PROJECT  Your Google Cloud project ID
-        LOCATION_ID           Your App Engine location ID
-        QUEUE_ID              Your Cloud Tasks queue ID
+        GOOGLE_CLOUD_PROJECT  Google Cloud project ID (for example, example-project-id)
+        LOCATION_ID           App Engine location ID (for example, us-central1)
+        QUEUE_ID              Cloud Tasks queue ID (for example, example-appengine-queue)
 
       Authentication:
         Uses Application Default Credentials (ADC). Run
