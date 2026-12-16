@@ -10,7 +10,7 @@ Receive Pub/Sub message events from Eventarc on Cloud Run, decode the base64 mes
 ## Prerequisites
 
 - Google Cloud project with Artifact Registry, Cloud Build, Cloud Run, Eventarc, and Pub/Sub APIs enabled.
-- Artifact Registry Docker repository in your target region.
+- Artifact Registry Docker repository in the target region.
 - Service account granted the `roles/run.invoker` role.
 
 ## Build and deploy
